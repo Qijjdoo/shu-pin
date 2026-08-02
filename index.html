@@ -500,7 +500,7 @@
     ["a","s","d","f","g","h","j","k","l",";"],
     ["z","x","c","v","b","n","m",",",".","/"]
   ];
-  const DISABLED = new Set(["q","p","x","c","r","t","y","u",",",".","g","b","h","n"]);
+  const DISABLED = new Set(["q","p","x","c","r","t","y","u",",",".","b","z","m","/"]);
   const SORT_ORDER = [",",".","/",";","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"];
 
   function sortKeys(keys){
@@ -512,10 +512,10 @@
   const SHENGMU = Object.keys(SYLLABLE_MAP);
 
   // ================= finger mapping for stats =================
-  // left hand 4 fingers, each covers 2 keys
-  const LEFT_FINGERS = { f1:["a","z"], f2:["w","s"], f3:["e","d"], f4:["f","v"] };
-  // right hand 4 fingers
-  const RIGHT_FINGERS = { f1:["j","m"], f2:["i","k"], f3:["o","l"], f4:[";","/"] };
+  // left hand: pinky(1 key) / ring(2) / middle(2) / index(3)
+  const LEFT_FINGERS = { pinky:["a"], ring:["w","s"], middle:["e","d"], index:["f","g","v"] };
+  // right hand: index(3) / middle(2) / ring(2) / pinky(1 key)
+  const RIGHT_FINGERS = { index:["h","j","n"], middle:["i","k"], ring:["o","l"], pinky:[";"] };
 
   function keyToFinger(ch){
     for(const [f,keys] of Object.entries(LEFT_FINGERS)) if(keys.includes(ch)) return {hand:"L", finger:f};
@@ -523,8 +523,8 @@
     return null; // excluded key, not part of finger stats
   }
 
-  // theoretical totals (given, fixed constants)
-  const STATS_TOTAL = { two: 100, three: 620, four: 1681 };
+  // theoretical totals (given, fixed constants) — recalculated for new key layout
+  const STATS_TOTAL = { two: 64, three: 368, four: 977 };
 
   function computeStats(){
     // collect unique finger-combination signatures per category
