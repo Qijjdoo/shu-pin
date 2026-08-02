@@ -26,8 +26,8 @@
     background:var(--bg); color:var(--text);
     font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
     overflow:hidden;
-    height:100%;
-    width:100%;
+    height:100vh;
+    width:100vw;
     position:fixed;
     touch-action:none;
   }
@@ -36,6 +36,8 @@
     height:100vh;
     width:100vw;
     overflow:hidden;
+    max-height:100vh;
+    max-width:100vw;
   }
 
   /* ---------- main page ---------- */
@@ -43,7 +45,10 @@
     position:absolute;
     inset:0;
     display:grid;
-    grid-template-rows: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    height:100%;
+    width:100%;
+    overflow:hidden;
   }
   #topArea{
     background:var(--panel);
@@ -54,6 +59,7 @@
     justify-content:center;
     padding:16px 10px;
     gap:16px;
+    flex-shrink:0;
   }
   #bottomArea{
     background:var(--panel);
@@ -61,7 +67,8 @@
     display:flex;
     flex-direction:column;
     gap:10px;
-    overflow:auto;
+    overflow-y:auto;
+    min-height:0;
   }
 
   /* ---------- keyboard ---------- */
@@ -249,12 +256,16 @@
   #panel{
     position:absolute;
     inset:0;
+    width:100%;
+    height:100%;
     background:var(--panel-2);
     transform:translateX(-100%);
     display:flex;
     flex-direction:column;
     box-shadow:8px 0 30px rgba(0,0,0,.4);
     z-index:10;
+    overflow:hidden;
+    transition:transform .3s ease;
   }
   #panelHeader{
     padding:14px 14px 10px;
@@ -262,6 +273,7 @@
     display:flex;
     flex-direction:column;
     gap:10px;
+    flex-shrink:0;
   }
   #panelHeaderTop{
     display:flex;
@@ -288,9 +300,10 @@
     font-weight:600;
   }
   #list{
-    overflow:auto;
+    overflow-y:auto;
     flex:1;
     padding:8px;
+    min-height:0;
   }
   .list-item{
     padding:12px 14px;
@@ -342,16 +355,21 @@
   #statsPanel{
     position:absolute;
     inset:0;
+    width:100%;
+    height:100%;
     background:var(--panel-2);
     transform:translateY(-100%);
     display:flex;
     flex-direction:column;
     box-shadow:0 8px 30px rgba(0,0,0,.4);
     z-index:10;
+    overflow:hidden;
+    transition:transform .3s ease;
   }
   #statsHeader{
     padding:14px 18px 10px;
     border-bottom:1px solid var(--line);
+    flex-shrink:0;
   }
   #statsHeader h1{
     font-size:13px;
@@ -366,7 +384,8 @@
     display:flex;
     flex-direction:column;
     gap:22px;
-    overflow:auto;
+    overflow-y:auto;
+    min-height:0;
   }
   .stat-row{
     display:flex;
@@ -409,14 +428,16 @@
     align-items:center;
     justify-content:center;
     z-index:50;
+    max-height:100vh;
+    max-width:100vw;
   }
   .modal-box{
     background:#0d0d0d;
     border:1px solid var(--line);
     border-radius:12px;
     width:88%;
-    max-height:80%;
-    overflow:auto;
+    max-height:80vh;
+    overflow-y:auto;
     padding:18px;
     display:flex;
     flex-direction:column;
@@ -500,7 +521,7 @@
     ["a","s","d","f","g","h","j","k","l",";"],
     ["z","x","c","v","b","n","m",",",".","/"]
   ];
-  const DISABLED = new Set(["q","p","x","c","r","t","y","u",",",".","b","z","m","/"]);
+  const DISABLED = new Set(["q","p","x","c","r","t","y","u",",",".","g","b","h","n"]);
   const SORT_ORDER = [",",".","/",";","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"];
 
   function sortKeys(keys){
@@ -512,22 +533,18 @@
   const SHENGMU = Object.keys(SYLLABLE_MAP);
 
   // ================= finger mapping for stats =================
-  // left hand: pinky(1 key) / ring(2) / middle(2) / index(3)
-  const LEFT_FINGERS = { pinky:["a"], ring:["w","s"], middle:["e","d"], index:["f","g","v"] };
-  // right hand: index(3) / middle(2) / ring(2) / pinky(1 key)
-  const RIGHT_FINGERS = { index:["h","j","n"], middle:["i","k"], ring:["o","l"], pinky:[";"] };
+  const LEFT_FINGERS = { f1:["a","z"], f2:["w","s"], f3:["e","d"], f4:["f","v"] };
+  const RIGHT_FINGERS = { f1:["j","m"], f2:["i","k"], f3:["o","l"], f4:[";","/"] };
 
   function keyToFinger(ch){
     for(const [f,keys] of Object.entries(LEFT_FINGERS)) if(keys.includes(ch)) return {hand:"L", finger:f};
     for(const [f,keys] of Object.entries(RIGHT_FINGERS)) if(keys.includes(ch)) return {hand:"R", finger:f};
-    return null; // excluded key, not part of finger stats
+    return null;
   }
 
-  // theoretical totals (given, fixed constants) — recalculated for new key layout
-  const STATS_TOTAL = { two: 64, three: 368, four: 977 };
+  const STATS_TOTAL = { two: 100, three: 620, four: 1681 };
 
   function computeStats(){
-    // collect unique finger-combination signatures per category
     const seenTwo = new Set();
     const seenThree = new Set();
     const seenFour = new Set();
@@ -543,7 +560,7 @@
       });
       const lCount = leftFingers.size;
       const rCount = rightFingers.size;
-      if(lCount === 0 || rCount === 0) return; // not a cross-hand combo
+      if(lCount === 0 || rCount === 0) return;
 
       const total = lCount + rCount;
       const sig = "L:" + [...leftFingers].sort().join(",") + "|R:" + [...rightFingers].sort().join(",");
@@ -574,23 +591,10 @@
   function saveMappings(list){
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }catch(e){}
   }
-  function saveBackup(list){
-    try{ localStorage.setItem(BACKUP_KEY, JSON.stringify(list)); }catch(e){}
-  }
-  function loadBackup(){
-    try{
-      const raw = localStorage.getItem(BACKUP_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      return Array.isArray(parsed) ? parsed : null;
-    }catch(e){ return null; }
-  }
-  function hasBackup(){ return loadBackup() !== null; }
 
   let mappings = loadMappings();
   let selectedId = mappings.length ? mappings[0].id : null;
-
   let sortMode = "recent";
-
   let mode = mappings.length ? "view" : "empty";
   let pickedKeys = [];
   let finalKeys = [];
@@ -613,6 +617,42 @@
     const idx = arr.findIndex(x=>x.id===id);
     return idx === -1 ? null : idx+1;
   }
+
+  // ================= panel visibility toggles =================
+  const panelEl = document.getElementById("panel");
+  const statsPanelEl = document.getElementById("statsPanel");
+
+  function openPanel(show){
+    if(show) panelEl.style.transform = "translateX(0)";
+    else panelEl.style.transform = "translateX(-100%)";
+  }
+  function closePanel(){ openPanel(false); }
+
+  function openStatsPanel(show){
+    if(show) statsPanelEl.style.transform = "translateY(0)";
+    else statsPanelEl.style.transform = "translateY(-100%)";
+  }
+  function closeStatsPanel(){ openStatsPanel(false); }
+
+  // ================= gesture support =================
+  let touchStartX = 0, touchStartY = 0;
+  document.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, {passive: true});
+
+  document.addEventListener('touchend', e => {
+    const diffX = e.changedTouches[0].clientX - touchStartX;
+    const diffY = e.changedTouches[0].clientY - touchStartY;
+    
+    if (Math.abs(diffX) > Math.abs(diffY)) {
+      if (diffX > 50 && touchStartX < 40) openPanel(true);
+      else if (diffX < -50) closePanel();
+    } else {
+      if (diffY > 50 && touchStartY < 40) openStatsPanel(true);
+      else if (diffY < -50) closeStatsPanel();
+    }
+  }, {passive: true});
 
   // ================= keyboard render =================
   const kbdEl = document.getElementById("kbd");
@@ -732,12 +772,6 @@
     finalKeys = [];
     pickedKeys = [];
     render();
-    if(wasNew && sortMode === "recent"){
-      setTimeout(()=>{
-        const listEl = document.getElementById("list");
-        listEl.scrollTop = listEl.scrollHeight;
-      }, 0);
-    }
   }
 
   function cancelCapture(){
@@ -758,7 +792,6 @@
     if(selectedId === id) selectedId = mappings.length ? mappings[0].id : null;
     mode = mappings.length ? "view" : "empty";
     render();
-    // jump straight to list panel after delete
     openPanel(true);
   }
 
@@ -835,13 +868,7 @@
       delBtn.textContent = "删除";
       delBtn.onclick = ()=> deleteMapping(m.id);
       btnRow.appendChild(delBtn);
-      if(hasBackup()){
-        const restoreBtn = document.createElement("button");
-        restoreBtn.className = "warn";
-        restoreBtn.textContent = "恢复";
-        restoreBtn.onclick = doRestore;
-        btnRow.appendChild(restoreBtn);
-      }
+
       bottomArea.appendChild(btnRow);
       return;
     }
@@ -901,7 +928,6 @@
 
       bottomArea.appendChild(pair);
 
-      // force lowercase as user types
       spInput.addEventListener("input", ()=>{
         const pos = spInput.selectionStart;
         spInput.value = spInput.value.toLowerCase();
@@ -1059,7 +1085,7 @@
     });
   });
 
-  // ---- locate modal (shengmu -> valid yunmu only) ----
+  // ---- locate modal ----
   document.getElementById("locateBtn").addEventListener("click", ()=>{
     openModal((box)=>{
       renderShengmuStep(box);
@@ -1090,272 +1116,79 @@
     box.appendChild(closeBtn);
   }
 
-  function renderYunmuStep(box, shengmu){
+  function renderYunmuStep(box, sm){
     box.innerHTML = "";
     const title = document.createElement("div");
     title.className = "modal-title";
-    title.textContent = "声母「" + shengmu + "」— 选择韵母";
+    title.textContent = "声母「" + sm + "」- 选择韵母";
     box.appendChild(title);
 
-    const validFinals = SYLLABLE_MAP[shengmu] || [];
-
+    const finals = SYLLABLE_MAP[sm] || [];
     const grid = document.createElement("div");
     grid.className = "grid-picker";
-    validFinals.forEach(ym=>{
+    finals.forEach(ym=>{
       const b = document.createElement("button");
       b.textContent = ym;
-      b.onclick = ()=> doLocate(shengmu + ym);
+      b.onclick = ()=>{
+        const fullPinyin = sm + ym;
+        const target = mappings.find(m => m.quanpin === fullPinyin);
+        closeModal();
+        if(target){
+          selectMapping(target.id);
+        } else {
+          alert('未找到拼音为 "' + fullPinyin + '" 的映射');
+        }
+      };
       grid.appendChild(b);
     });
     box.appendChild(grid);
 
     const backBtn = document.createElement("button");
-    backBtn.className = "modal-option";
-    backBtn.textContent = "← 返回声母";
+    backBtn.className = "modal-close";
+    backBtn.textContent = "返回声母选择";
     backBtn.onclick = ()=> renderShengmuStep(box);
     box.appendChild(backBtn);
-
-    const closeBtn = document.createElement("button");
-    closeBtn.className = "modal-close";
-    closeBtn.textContent = "关闭";
-    closeBtn.onclick = closeModal;
-    box.appendChild(closeBtn);
-  }
-
-  function doLocate(target){
-    closeModal();
-    const m = mappings.find(x=> x.quanpin === target);
-    if(!m){
-      alert('未找到全拼为 "' + target + '" 的映射');
-      return;
-    }
-    openPanel(true);
-    setTimeout(()=>{
-      const el = listEl.querySelector('[data-id="'+m.id+'"]');
-      if(el){
-        el.scrollIntoView({block:"center", behavior:"smooth"});
-        el.classList.add("flash");
-        setTimeout(()=> el.classList.remove("flash"), 2300);
-      }
-    }, 320);
   }
 
   // ---- export / import ----
   document.getElementById("exportBtn").addEventListener("click", ()=>{
-    const dataStr = JSON.stringify(mappings, null, 2);
-    const blob = new Blob([dataStr], {type:"application/json"});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "chord-mappings-" + new Date().toISOString().slice(0,10) + ".json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(mappings, null, 2));
+    const dlAnchor = document.createElement('a');
+    dlAnchor.setAttribute("href", dataStr);
+    dlAnchor.setAttribute("download", "chord_mappings_" + Date.now() + ".json");
+    document.body.appendChild(dlAnchor);
+    dlAnchor.click();
+    dlAnchor.remove();
   });
 
-  document.getElementById("importBtn").addEventListener("click", ()=>{
-    document.getElementById("importFile").click();
-  });
-
-  document.getElementById("importFile").addEventListener("change", (e)=>{
+  const importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", ()=> importFile.click());
+  importFile.addEventListener("change", (e)=>{
     const file = e.target.files[0];
     if(!file) return;
     const reader = new FileReader();
-    reader.onload = ()=>{
+    reader.onload = (evt)=>{
       try{
-        const parsed = JSON.parse(reader.result);
-        if(!Array.isArray(parsed)) throw new Error("格式不对");
-        const valid = parsed.every(x => x && Array.isArray(x.keys) && typeof x.quanpin === "string");
-        if(!valid) throw new Error("数据结构不匹配");
-
-        saveBackup(mappings);
-
-        mappings = parsed.map(x=>({
-          id: x.id || genId(),
-          keys: x.keys,
-          shuangpin: (x.shuangpin || "").toLowerCase(),
-          quanpin: x.quanpin.toLowerCase(),
-          createdAt: typeof x.createdAt === "number" ? x.createdAt : Date.now()
-        }));
-        saveMappings(mappings);
-        selectedId = mappings.length ? mappings[0].id : null;
-        mode = mappings.length ? "view" : "empty";
-        render();
-        alert("导入成功，共 " + mappings.length + " 条映射。原数据已自动备份，可在下半区域点击「恢复」撤销本次导入。");
+        const parsed = JSON.parse(evt.target.result);
+        if(Array.isArray(parsed)){
+          mappings = parsed;
+          saveMappings(mappings);
+          selectedId = mappings.length ? mappings[0].id : null;
+          mode = mappings.length ? "view" : "empty";
+          render();
+          alert("导入成功！");
+        }
       }catch(err){
-        alert("导入失败：文件格式不正确。");
+        alert("导入失败：无效的JSON格式");
       }
-      e.target.value = "";
     };
     reader.readAsText(file);
+    importFile.value = "";
   });
 
-  function doRestore(){
-    const backup = loadBackup();
-    if(!backup){ alert("没有可恢复的备份数据"); return; }
-    if(!confirm("确定要恢复备份数据吗？当前数据将被覆盖丢弃。")) return;
-    mappings = backup;
-    saveMappings(mappings);
-    localStorage.removeItem(BACKUP_KEY);
-    selectedId = mappings.length ? mappings[0].id : null;
-    mode = mappings.length ? "view" : "empty";
-    render();
-  }
-
-  // ================= swipe panels (touch-driven, velocity-based) =================
-  const panel = document.getElementById("panel");       // right-swipe: list
-  const statsPanel = document.getElementById("statsPanel"); // down-swipe: stats
-  const stage = document.getElementById("stage");
-  const swipeHintRight = document.getElementById("swipeHintRight");
-  const swipeHintDown = document.getElementById("swipeHintDown");
-
-  let panelOpen = false;      // list panel state
-  let statsOpen = false;      // stats panel state
-  let widthPx = window.innerWidth;
-  let heightPx = window.innerHeight;
-
-  let touchActive = false;
-  let axisLocked = null; // "x" | "y" | null
-  let startX = 0, startY = 0, currentX = 0, currentY = 0;
-  let draggingX = false, draggingY = false;
-  let lastX = 0, lastY = 0, lastT = 0, velX = 0, velY = 0;
-
-  function setPanelX(px, animate, fast){
-    panel.style.transition = animate ? (fast ? "transform .16s cubic-bezier(.2,.8,.3,1)" : "transform .28s cubic-bezier(.22,.61,.36,1)") : "none";
-    panel.style.transform = "translateX(" + px + "px)";
-  }
-  function setPanelY(py, animate, fast){
-    statsPanel.style.transition = animate ? (fast ? "transform .16s cubic-bezier(.2,.8,.3,1)" : "transform .28s cubic-bezier(.22,.61,.36,1)") : "none";
-    statsPanel.style.transform = "translateY(" + py + "px)";
-  }
-
-  function openPanel(animate, fast){
-    panelOpen = true;
-    setPanelX(0, animate !== false, fast);
-    swipeHintRight.style.opacity = "0";
-  }
-  function closePanel(animate, fast){
-    panelOpen = false;
-    setPanelX(-widthPx, animate !== false, fast);
-    swipeHintRight.style.opacity = statsOpen ? "0" : "0.5";
-  }
-  function openStats(animate, fast){
-    statsOpen = true;
-    setPanelY(0, animate !== false, fast);
-    swipeHintDown.style.opacity = "0";
-    renderStats();
-  }
-  function closeStats(animate, fast){
-    statsOpen = false;
-    setPanelY(-heightPx, animate !== false, fast);
-    swipeHintDown.style.opacity = panelOpen ? "0" : "0.5";
-  }
-
-  closePanel(false);
-  closeStats(false);
-
-  window.addEventListener("resize", ()=>{
-    widthPx = window.innerWidth;
-    heightPx = window.innerHeight;
-    if(!draggingX) (panelOpen ? openPanel(false) : closePanel(false));
-    if(!draggingY) (statsOpen ? openStats(false) : closeStats(false));
-  });
-
-  const MIN_DRAG_TO_COUNT = 4;
-  const VEL_DEADZONE = 0.03;
-
-  stage.addEventListener("touchstart", (e)=>{
-    if(modalRoot.children.length) return;
-    if(e.touches.length !== 1) return;
-    const t = e.touches[0];
-    startX = t.clientX; startY = t.clientY;
-    currentX = startX; currentY = startY;
-    lastX = startX; lastY = startY; lastT = performance.now();
-    velX = 0; velY = 0;
-    touchActive = true;
-    axisLocked = null;
-    draggingX = false; draggingY = false;
-  }, {passive:true});
-
-  stage.addEventListener("touchmove", (e)=>{
-    if(!touchActive) return;
-    const t = e.touches[0];
-    currentX = t.clientX; currentY = t.clientY;
-    const dx = currentX - startX;
-    const dy = currentY - startY;
-
-    if(!axisLocked){
-      if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-
-      if(Math.abs(dx) >= Math.abs(dy)){
-        // horizontal gesture candidate -> list panel
-        // ignore horizontal swipes while stats panel is open (isolation rule)
-        if(statsOpen){ touchActive = false; return; }
-        if(!panelOpen && dx > 0) { axisLocked = "x"; draggingX = true; }
-        else if(panelOpen && dx < 0) { axisLocked = "x"; draggingX = true; }
-        else { touchActive = false; return; }
-      } else {
-        // vertical gesture candidate -> stats panel
-        // ignore vertical swipes while list panel is open (isolation rule)
-        if(panelOpen){ touchActive = false; return; }
-        if(!statsOpen && dy > 0) { axisLocked = "y"; draggingY = true; }
-        else if(statsOpen && dy < 0) { axisLocked = "y"; draggingY = true; }
-        else { touchActive = false; return; }
-      }
-    }
-
-    const now = performance.now();
-    const dt = now - lastT;
-
-    if(axisLocked === "x" && draggingX){
-      e.preventDefault();
-      if(dt > 0){ const v = (currentX - lastX) / dt; velX = velX*0.7 + v*0.3; }
-      lastX = currentX; lastT = now;
-      let base = panelOpen ? 0 : -widthPx;
-      let pos = Math.max(-widthPx, Math.min(0, base + dx));
-      setPanelX(pos, false);
-    } else if(axisLocked === "y" && draggingY){
-      e.preventDefault();
-      if(dt > 0){ const v = (currentY - lastY) / dt; velY = velY*0.7 + v*0.3; }
-      lastY = currentY; lastT = now;
-      let base = statsOpen ? 0 : -heightPx;
-      let pos = Math.max(-heightPx, Math.min(0, base + dy));
-      setPanelY(pos, false);
-    }
-  }, {passive:false});
-
-  stage.addEventListener("touchend", ()=>{
-    if(!touchActive){ touchActive = false; return; }
-
-    if(draggingX){
-      const dx = currentX - startX;
-      let goOpen;
-      if(Math.abs(velX) > VEL_DEADZONE) goOpen = velX > 0;
-      else if(Math.abs(dx) > MIN_DRAG_TO_COUNT) goOpen = dx > 0;
-      else goOpen = panelOpen;
-      if(goOpen) openPanel(true, true); else closePanel(true, true);
-    }
-
-    if(draggingY){
-      const dy = currentY - startY;
-      let goOpen;
-      if(Math.abs(velY) > VEL_DEADZONE) goOpen = velY > 0;
-      else if(Math.abs(dy) > MIN_DRAG_TO_COUNT) goOpen = dy > 0;
-      else goOpen = statsOpen;
-      if(goOpen) openStats(true, true); else closeStats(true, true);
-    }
-
-    touchActive = false;
-    axisLocked = null;
-    draggingX = false; draggingY = false;
-  });
-
-  // ================= init =================
+  // initial render
   render();
-
 })();
 </script>
-
 </body>
 </html>
