@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>和弦映射编辑器</title>
+<style>
+  :root{
+    --bg:#000000;
+    --panel:#000000;
+    --panel-2:#0a0a0a;
+    --line:#2a2a2a;
+    --text:#e6e8ec;
+    --text-dim:#8b909c;
+    --text-disabled:#4a4d56;
+    --purple:#8b6cf5;
+    --purple-dim:#3a3160;
+    --accent:#5ee6c9;
+    --danger:#e05d5d;
+    --warn:#e0b95d;
+    --mono: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{
+    margin:0; padding:0;
+    background:var(--bg); color:var(--text);
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow:hidden;
+    height:100%;
+    width:100%;
+    position:fixed;
+    touch-action:none;
+  }
+  #stage{
+    position:relative;
+    height:100vh;
+    width:100vw;
+    overflow:hidden;
+  }
+
+  /* ---------- main page ---------- */
+  #main{
+    position:absolute;
+    inset:0;
+    display:grid;
+    grid-template-rows: 1fr 1fr;
+  }
+  #topArea{
+    background:var(--panel);
+    border-bottom:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:16px 10px;
+    gap:16px;
+  }
+  #bottomArea{
+    background:var(--panel);
+    padding:16px 22px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    overflow:auto;
+  }
+
+  /* ---------- keyboard ---------- */
+  #kbd{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .kbd-row{
+    display:flex;
+    gap:6px;
+  }
+  .kbd-row.r2{ margin-left:14px; }
+  .kbd-row.r3{ margin-left:28px; }
+  .key{
+    width:32px; height:38px;
+    border:1px solid var(--line);
+    border-radius:5px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--text-dim);
+    background:var(--bg);
+    transition:background .1s, border-color .1s, color .1s, transform .06s;
+    user-select:none;
+  }
+  .key.disabled{
+    color:var(--text-disabled);
+    opacity:.35;
+    pointer-events:none;
+  }
+  .key.selected{
+    background:var(--purple);
+    border-color:var(--purple);
+    color:#fff;
+    transform:translateY(1px);
+  }
+  .key.locked{
+    background:var(--purple-dim);
+    border-color:var(--purple);
+    color:var(--purple);
+  }
+
+  #kbdActions{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+
+  /* ---------- buttons ---------- */
+  button{
+    font-family:inherit;
+    font-size:13px;
+    padding:9px 14px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--text);
+    cursor:pointer;
+  }
+  button.primary{
+    background:var(--purple);
+    border-color:var(--purple);
+    color:#fff;
+    font-weight:600;
+  }
+  button.danger{ color:var(--danger); }
+  button.warn{ color:var(--warn); border-color:var(--warn); }
+  button:disabled{ opacity:.35; }
+  button.icon-btn{
+    padding:7px 10px;
+    font-size:12px;
+  }
+
+  /* ---------- bottom area content ---------- */
+  .field-label{
+    font-size:10px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+  }
+  .pinyin-display{
+    font-family:var(--mono);
+    font-size:26px;
+    color:var(--accent);
+    font-weight:700;
+  }
+  .subfield-row{
+    display:flex;
+    gap:22px;
+  }
+  .subfield{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .keys-display{
+    font-family:var(--mono);
+    font-size:16px;
+    letter-spacing:.03em;
+  }
+  .shuangpin-display{
+    font-family:var(--mono);
+    font-size:16px;
+    color:var(--text-dim);
+  }
+  .index-display{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--text-dim);
+    margin-top:auto;
+    padding-top:8px;
+    border-top:1px solid var(--line);
+  }
+  .btn-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .empty-hint{
+    color:var(--text-dim);
+    font-size:13px;
+    line-height:1.7;
+  }
+  .capture-status{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--purple);
+  }
+  .error-msg{
+    font-size:12px;
+    color:var(--danger);
+  }
+  input[type=text]{
+    font-family:var(--mono);
+    font-size:16px;
+    background:var(--bg);
+    border:1px solid var(--purple);
+    border-radius:6px;
+    color:var(--text);
+    padding:9px 10px;
+    outline:none;
+    width:100%;
+  }
+  .input-pair{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .input-pair label{
+    font-size:11px;
+    color:var(--text-dim);
+    letter-spacing:.05em;
+  }
+
+  /* ---------- hint arrows ---------- */
+  #swipeHintRight{
+    position:absolute;
+    top:50%;
+    left:6px;
+    transform:translateY(-50%);
+    color:var(--text-dim);
+    font-size:11px;
+    writing-mode:vertical-rl;
+    letter-spacing:.15em;
+    opacity:.5;
+    pointer-events:none;
+  }
+  #swipeHintDown{
+    position:absolute;
+    top:6px;
+    left:50%;
+    transform:translateX(-50%);
+    color:var(--text-dim);
+    font-size:11px;
+    letter-spacing:.15em;
+    opacity:.5;
+    pointer-events:none;
+  }
+
+  /* ---------- panel (list, right-swipe) ---------- */
+  #panel{
+    position:absolute;
+    inset:0;
+    background:var(--panel-2);
+    transform:translateX(-100%);
+    display:flex;
+    flex-direction:column;
+    box-shadow:8px 0 30px rgba(0,0,0,.4);
+    z-index:10;
+  }
+  #panelHeader{
+    padding:14px 14px 10px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  #panelHeaderTop{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  #panelHeaderTop h1{
+    font-size:13px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin:0;
+    font-weight:600;
+  }
+  #panelActions{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  #newBtn{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#0a0f0d;
+    font-weight:600;
+  }
+  #list{
+    overflow:auto;
+    flex:1;
+    padding:8px;
+  }
+  .list-item{
+    padding:12px 14px;
+    border-radius:6px;
+    font-family:var(--mono);
+    color:var(--text);
+    border:1px solid transparent;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .list-item.selected{
+    background:var(--purple-dim);
+    border-color:var(--purple);
+    color:#fff;
+  }
+  .list-item .pinyin-big{
+    font-size:18px;
+    font-weight:700;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .list-item .meta-small{
+    font-size:11px;
+    color:var(--text-dim);
+    white-space:nowrap;
+    flex-shrink:0;
+    text-align:right;
+  }
+  .list-item.selected .meta-small{ color:#c7b8ff; }
+  .list-item.flash{
+    animation: flashHighlight 1.1s ease-in-out 2;
+  }
+  @keyframes flashHighlight{
+    0%,100%{ background:var(--purple-dim); }
+    50%{ background:var(--purple); }
+  }
+  .list-empty{
+    color:var(--text-dim);
+    font-size:12px;
+    padding:20px;
+    text-align:center;
+    line-height:1.8;
+  }
+
+  /* ---------- stats panel (down-swipe) ---------- */
+  #statsPanel{
+    position:absolute;
+    inset:0;
+    background:var(--panel-2);
+    transform:translateY(-100%);
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 8px 30px rgba(0,0,0,.4);
+    z-index:10;
+  }
+  #statsHeader{
+    padding:14px 18px 10px;
+    border-bottom:1px solid var(--line);
+  }
+  #statsHeader h1{
+    font-size:13px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin:0;
+    font-weight:600;
+  }
+  #statsBody{
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:22px;
+    overflow:auto;
+  }
+  .stat-row{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .stat-title{
+    font-size:13px;
+    color:var(--text-dim);
+    letter-spacing:.03em;
+  }
+  .stat-value{
+    font-family:var(--mono);
+    font-size:26px;
+    font-weight:700;
+    color:var(--accent);
+  }
+  .stat-value .of{
+    font-size:16px;
+    color:var(--text-dim);
+    font-weight:400;
+  }
+  .stat-bar-track{
+    height:6px;
+    background:var(--line);
+    border-radius:3px;
+    overflow:hidden;
+  }
+  .stat-bar-fill{
+    height:100%;
+    background:var(--purple);
+  }
+
+  /* ---------- modal overlay (sort / locator / import confirm) ---------- */
+  .modal-overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,.75);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+  }
+  .modal-box{
+    background:#0d0d0d;
+    border:1px solid var(--line);
+    border-radius:12px;
+    width:88%;
+    max-height:80%;
+    overflow:auto;
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .modal-title{
+    font-size:14px;
+    font-weight:600;
+    color:var(--text);
+  }
+  .modal-option{
+    padding:12px 14px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:14px;
+    text-align:left;
+    background:transparent;
+    color:var(--text);
+  }
+  .modal-option:active{ background:var(--purple-dim); }
+  .grid-picker{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:8px;
+  }
+  .grid-picker button{
+    padding:12px 4px;
+    font-family:var(--mono);
+    font-size:14px;
+  }
+  .modal-close{
+    align-self:flex-end;
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="main">
+    <div id="topArea">
+      <div id="kbd"></div>
+      <div id="kbdActions"></div>
+    </div>
+    <div id="bottomArea"></div>
+    <div id="swipeHintRight">右滑查看列表</div>
+    <div id="swipeHintDown">↓ 下滑查看统计</div>
+  </div>
+
+  <div id="panel">
+    <div id="panelHeader">
+      <div id="panelHeaderTop">
+        <h1>映射列表</h1>
+        <button id="newBtn">+ 新建</button>
+      </div>
+      <div id="panelActions">
+        <button id="locateBtn" class="icon-btn">定位</button>
+        <button id="sortBtn" class="icon-btn">排序</button>
+        <button id="exportBtn" class="icon-btn">导出</button>
+        <button id="importBtn" class="icon-btn">导入</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <div id="statsPanel">
+    <div id="statsHeader"><h1>统计</h1></div>
+    <div id="statsBody"></div>
+  </div>
+
+  <div id="modalRoot"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ================= keyboard layout & config =================
+  const ROWS = [
+    ["q","w","e","r","t","y","u","i","o","p"],
+    ["a","s","d","f","g","h","j","k","l",";"],
+    ["z","x","c","v","b","n","m",",",".","/"]
+  ];
+  const DISABLED = new Set(["q","p","x","c","r","t","y","u",",",".","g","b","h","n"]);
+  const SORT_ORDER = [",",".","/",";","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"];
+
+  function sortKeys(keys){
+    return [...keys].sort((a,b)=>SORT_ORDER.indexOf(a)-SORT_ORDER.indexOf(b));
+  }
+
+  // ================= syllable table (initial -> valid finals) =================
+  const SYLLABLE_MAP = {"b":["ei","ie","ai","en","eng","ang","an","ing","ao","in","iao","ian","a","o","i","u"],"p":["ei","ie","ai","en","eng","ang","an","ing","ou","ao","in","iao","ian","a","o","i","u"],"m":["iu","ei","ie","ai","en","eng","ang","an","ing","ou","ao","in","iao","ian","a","o","e","i","u"],"f":["ei","en","eng","ang","an","ou","a","o","u"],"d":["iu","ei","uan","un","uo","ie","ong","ai","en","eng","ang","an","ing","ou","ia","ao","ui","iao","ian","a","e","i","u"],"t":["uan","un","uo","ie","ong","ai","eng","ang","an","ing","ou","ao","ui","iao","ian","a","e","i","u"],"n":["iu","ei","uan","ve","uo","ie","ong","ai","en","eng","ang","an","ing","iang","ou","ao","in","iao","ian","a","e","i","u","v"],"l":["iu","ei","uan","ve","un","uo","ie","ong","ai","eng","ang","an","ing","iang","ou","ia","ao","in","iao","ian","a","e","i","u","v"],"g":["ei","uan","un","ong","ai","en","eng","ang","an","uai","uang","ou","ua","ao","ui","a","e","u"],"k":["ei","uan","un","ong","ai","en","eng","ang","an","uai","uang","ou","ua","ao","ui","a","e","u"],"h":["ei","uan","un","ong","ai","en","eng","ang","an","uai","uang","ou","ua","ao","ui","a","e","u"],"j":["iu","uan","ue","ve","vn","un","ie","iong","ing","iang","ia","in","iao","ian","i","u","v"],"q":["iu","uan","ue","ve","vn","un","ie","iong","ing","iang","ia","in","iao","ian","i","u","v"],"x":["iu","uan","ue","ve","vn","un","ie","iong","ing","iang","ia","in","iao","ian","i","u","v"],"zh":["ei","uan","un","uo","ong","ai","en","eng","ang","an","uai","uang","ou","ua","ao","ui","a","e","i","u"],"ch":["uan","un","uo","ong","ai","en","eng","ang","an","uai","uang","ou","ua","ao","ui","a","e","i","u"],"sh":["ei","uan","un","uo","ai","en","eng","ang","an","uai","uang","ou","ua","ao","ui","a","e","i","u"],"r":["uan","un","uo","ong","en","eng","ang","an","ou","ua","ao","ui","e","i","u"],"z":["ei","uan","un","uo","ong","ai","en","eng","ang","an","ou","ao","ui","a","e","i","u"],"c":["uan","un","uo","ong","ai","en","eng","ang","an","ou","ao","ui","a","e","i","u"],"s":["uan","un","uo","ong","ai","en","eng","ang","an","ou","ao","ui","a","e","i","u"],"y":["uan","ue","ve","vn","un","ong","ang","an","ing","ou","ao","in","a","i","u","v"],"w":["ei","ai","en","eng","ang","an","a","o","u"]};
+  const SHENGMU = Object.keys(SYLLABLE_MAP);
+
+  // ================= finger mapping for stats =================
+  // left hand 4 fingers, each covers 2 keys
+  const LEFT_FINGERS = { f1:["a","z"], f2:["w","s"], f3:["e","d"], f4:["f","v"] };
+  // right hand 4 fingers
+  const RIGHT_FINGERS = { f1:["j","m"], f2:["i","k"], f3:["o","l"], f4:[";","/"] };
+
+  function keyToFinger(ch){
+    for(const [f,keys] of Object.entries(LEFT_FINGERS)) if(keys.includes(ch)) return {hand:"L", finger:f};
+    for(const [f,keys] of Object.entries(RIGHT_FINGERS)) if(keys.includes(ch)) return {hand:"R", finger:f};
+    return null; // excluded key, not part of finger stats
+  }
+
+  // theoretical totals (given, fixed constants)
+  const STATS_TOTAL = { two: 100, three: 620, four: 1681 };
+
+  function computeStats(){
+    // collect unique finger-combination signatures per category
+    const seenTwo = new Set();
+    const seenThree = new Set();
+    const seenFour = new Set();
+
+    mappings.forEach(m=>{
+      const leftFingers = new Set();
+      const rightFingers = new Set();
+      m.keys.forEach(ch=>{
+        const f = keyToFinger(ch);
+        if(!f) return;
+        if(f.hand === "L") leftFingers.add(f.finger);
+        else rightFingers.add(f.finger);
+      });
+      const lCount = leftFingers.size;
+      const rCount = rightFingers.size;
+      if(lCount === 0 || rCount === 0) return; // not a cross-hand combo
+
+      const total = lCount + rCount;
+      const sig = "L:" + [...leftFingers].sort().join(",") + "|R:" + [...rightFingers].sort().join(",");
+
+      if(total === 2) seenTwo.add(sig);
+      else if(total === 3) seenThree.add(sig);
+      else if(total === 4) seenFour.add(sig);
+    });
+
+    return {
+      two: seenTwo.size,
+      three: seenThree.size,
+      four: seenFour.size
+    };
+  }
+
+  // ================= storage =================
+  const STORAGE_KEY = "chordMapper.mappings.v2";
+  const BACKUP_KEY = "chordMapper.backup.v2";
+
+  function loadMappings(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    }catch(e){ return []; }
+  }
+  function saveMappings(list){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }catch(e){}
+  }
+  function saveBackup(list){
+    try{ localStorage.setItem(BACKUP_KEY, JSON.stringify(list)); }catch(e){}
+  }
+  function loadBackup(){
+    try{
+      const raw = localStorage.getItem(BACKUP_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) ? parsed : null;
+    }catch(e){ return null; }
+  }
+  function hasBackup(){ return loadBackup() !== null; }
+
+  let mappings = loadMappings();
+  let selectedId = mappings.length ? mappings[0].id : null;
+
+  let sortMode = "recent";
+
+  let mode = mappings.length ? "view" : "empty";
+  let pickedKeys = [];
+  let finalKeys = [];
+  let editingId = null;
+  let captureError = "";
+
+  function genId(){ return 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  function getSortedList(){
+    let arr = [...mappings];
+    if(sortMode === "alpha"){
+      arr.sort((a,b)=> a.quanpin.localeCompare(b.quanpin));
+    } else {
+      arr.sort((a,b)=> a.createdAt - b.createdAt);
+    }
+    return arr;
+  }
+  function getRecentIndex(id){
+    const arr = [...mappings].sort((a,b)=> a.createdAt - b.createdAt);
+    const idx = arr.findIndex(x=>x.id===id);
+    return idx === -1 ? null : idx+1;
+  }
+
+  // ================= keyboard render =================
+  const kbdEl = document.getElementById("kbd");
+  const keyElByChar = {};
+
+  function buildKeyboard(){
+    kbdEl.innerHTML = "";
+    ROWS.forEach((row,i)=>{
+      const rowEl = document.createElement("div");
+      rowEl.className = "kbd-row r"+(i+1);
+      row.forEach(ch=>{
+        const k = document.createElement("div");
+        k.className = "key" + (DISABLED.has(ch) ? " disabled" : "");
+        k.textContent = ch;
+        if(!DISABLED.has(ch)){
+          k.addEventListener("click", ()=> onKeyClick(ch));
+        }
+        keyElByChar[ch] = k;
+        rowEl.appendChild(k);
+      });
+      kbdEl.appendChild(rowEl);
+    });
+  }
+  buildKeyboard();
+
+  function onKeyClick(ch){
+    if(mode !== "capture") return;
+    captureError = "";
+    const idx = pickedKeys.indexOf(ch);
+    if(idx === -1) pickedKeys.push(ch);
+    else pickedKeys.splice(idx,1);
+    refreshKeyboardVisual();
+    renderKbdActions();
+    renderBottomArea();
+  }
+
+  function refreshKeyboardVisual(){
+    Object.entries(keyElByChar).forEach(([ch,el])=>{
+      if(DISABLED.has(ch)) return;
+      el.classList.remove("selected","locked");
+    });
+    if(mode === "capture"){
+      pickedKeys.forEach(ch=>{ const el = keyElByChar[ch]; if(el) el.classList.add("selected"); });
+    } else if(mode === "input"){
+      finalKeys.forEach(ch=>{ const el = keyElByChar[ch]; if(el) el.classList.add("locked"); });
+    } else if(mode === "view"){
+      const m = mappings.find(x=>x.id===selectedId);
+      if(m) m.keys.forEach(ch=>{ const el = keyElByChar[ch]; if(el) el.classList.add("locked"); });
+    }
+  }
+
+  function renderKbdActions(){
+    const box = document.getElementById("kbdActions");
+    box.innerHTML = "";
+    if(mode === "capture"){
+      const confirmBtn = document.createElement("button");
+      confirmBtn.className = "primary";
+      confirmBtn.textContent = "确认按键组合";
+      confirmBtn.disabled = pickedKeys.length === 0;
+      confirmBtn.onclick = confirmChord;
+      box.appendChild(confirmBtn);
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.textContent = "取消";
+      cancelBtn.onclick = cancelCapture;
+      box.appendChild(cancelBtn);
+    }
+  }
+
+  function confirmChord(){
+    if(pickedKeys.length === 0) return;
+    const sorted = sortKeys(pickedKeys);
+    const dup = mappings.find(m => m.id !== editingId && sameKeys(m.keys, sorted));
+    if(dup){
+      captureError = "该按键组合已被映射为「" + dup.quanpin + "」，请重新选择";
+      renderBottomArea();
+      return;
+    }
+    captureError = "";
+    finalKeys = sorted;
+    mode = "input";
+    render();
+  }
+
+  function sameKeys(a,b){
+    if(a.length !== b.length) return false;
+    for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return false;
+    return true;
+  }
+
+  // ================= actions =================
+  function startCapture(existingId){
+    editingId = existingId || null;
+    pickedKeys = [];
+    finalKeys = [];
+    captureError = "";
+    mode = "capture";
+    render();
+  }
+
+  function confirmSave(shuangpinVal, quanpinVal){
+    const sp = (shuangpinVal||"").trim().toLowerCase();
+    const qp = (quanpinVal||"").trim().toLowerCase();
+    if(!qp) return;
+    const wasNew = !editingId;
+    if(editingId){
+      const m = mappings.find(x=>x.id===editingId);
+      if(m){ m.keys = finalKeys; m.shuangpin = sp; m.quanpin = qp; selectedId = m.id; }
+    } else {
+      const newM = { id: genId(), keys: finalKeys, shuangpin: sp, quanpin: qp, createdAt: Date.now() };
+      mappings.push(newM);
+      selectedId = newM.id;
+    }
+    saveMappings(mappings);
+    mode = "view";
+    editingId = null;
+    finalKeys = [];
+    pickedKeys = [];
+    render();
+    if(wasNew && sortMode === "recent"){
+      setTimeout(()=>{
+        const listEl = document.getElementById("list");
+        listEl.scrollTop = listEl.scrollHeight;
+      }, 0);
+    }
+  }
+
+  function cancelCapture(){
+    mode = mappings.find(x=>x.id===selectedId) ? "view" : "empty";
+    editingId = null;
+    pickedKeys = [];
+    finalKeys = [];
+    captureError = "";
+    render();
+  }
+
+  function deleteMapping(id){
+    const m = mappings.find(x=>x.id===id);
+    if(!m) return;
+    if(!confirm('确定删除映射 "' + m.quanpin + '" 吗？')) return;
+    mappings = mappings.filter(x=>x.id!==id);
+    saveMappings(mappings);
+    if(selectedId === id) selectedId = mappings.length ? mappings[0].id : null;
+    mode = mappings.length ? "view" : "empty";
+    render();
+    // jump straight to list panel after delete
+    openPanel(true);
+  }
+
+  function selectMapping(id){
+    selectedId = id;
+    mode = "view";
+    render();
+    closePanel();
+  }
+
+  // ================= bottom area render =================
+  const bottomArea = document.getElementById("bottomArea");
+
+  function renderBottomArea(){
+    bottomArea.innerHTML = "";
+
+    if(mode === "empty"){
+      const hint = document.createElement("div");
+      hint.className = "empty-hint";
+      hint.textContent = "还没有任何映射。右滑打开列表，点击「+ 新建」开始创建。";
+      bottomArea.appendChild(hint);
+      return;
+    }
+
+    if(mode === "view"){
+      const m = mappings.find(x=>x.id===selectedId);
+      if(!m){ mode = "empty"; renderBottomArea(); return; }
+
+      const pinyinDisp = document.createElement("div");
+      pinyinDisp.className = "pinyin-display";
+      pinyinDisp.textContent = m.quanpin;
+      bottomArea.appendChild(pinyinDisp);
+
+      const row = document.createElement("div");
+      row.className = "subfield-row";
+
+      const spBox = document.createElement("div");
+      spBox.className = "subfield";
+      const spLabel = document.createElement("div");
+      spLabel.className = "field-label";
+      spLabel.textContent = "双拼";
+      const spVal = document.createElement("div");
+      spVal.className = "shuangpin-display";
+      spVal.textContent = m.shuangpin || "—";
+      spBox.appendChild(spLabel); spBox.appendChild(spVal);
+
+      const keyBox = document.createElement("div");
+      keyBox.className = "subfield";
+      const keyLabel = document.createElement("div");
+      keyLabel.className = "field-label";
+      keyLabel.textContent = "对应的键";
+      const keyVal = document.createElement("div");
+      keyVal.className = "keys-display";
+      keyVal.textContent = m.keys.join(", ");
+      keyBox.appendChild(keyLabel); keyBox.appendChild(keyVal);
+
+      row.appendChild(spBox);
+      row.appendChild(keyBox);
+      bottomArea.appendChild(row);
+
+      const idxDisp = document.createElement("div");
+      idxDisp.className = "index-display";
+      idxDisp.textContent = mappings.length + "/" + getRecentIndex(m.id);
+      bottomArea.appendChild(idxDisp);
+
+      const btnRow = document.createElement("div");
+      btnRow.className = "btn-row";
+      const editBtn = document.createElement("button");
+      editBtn.textContent = "修改按键";
+      editBtn.onclick = ()=> startCapture(m.id);
+      btnRow.appendChild(editBtn);
+      const delBtn = document.createElement("button");
+      delBtn.className = "danger";
+      delBtn.textContent = "删除";
+      delBtn.onclick = ()=> deleteMapping(m.id);
+      btnRow.appendChild(delBtn);
+      if(hasBackup()){
+        const restoreBtn = document.createElement("button");
+        restoreBtn.className = "warn";
+        restoreBtn.textContent = "恢复";
+        restoreBtn.onclick = doRestore;
+        btnRow.appendChild(restoreBtn);
+      }
+      bottomArea.appendChild(btnRow);
+      return;
+    }
+
+    if(mode === "capture"){
+      const label = document.createElement("div");
+      label.className = "field-label";
+      label.textContent = editingId ? "正在修改按键" : "正在新建";
+      bottomArea.appendChild(label);
+
+      const status = document.createElement("div");
+      status.className = "capture-status";
+      status.textContent = pickedKeys.length
+        ? "已选: " + pickedKeys.join(", ") + "（可再次点击取消选择）"
+        : "请在上方依次点击按键";
+      bottomArea.appendChild(status);
+
+      if(captureError){
+        const err = document.createElement("div");
+        err.className = "error-msg";
+        err.textContent = captureError;
+        bottomArea.appendChild(err);
+      }
+      return;
+    }
+
+    if(mode === "input"){
+      const label = document.createElement("div");
+      label.className = "field-label";
+      label.textContent = "对应的键（已确定）";
+      bottomArea.appendChild(label);
+
+      const keysDisp = document.createElement("div");
+      keysDisp.className = "keys-display";
+      keysDisp.style.fontSize = "18px";
+      keysDisp.textContent = finalKeys.join(", ");
+      bottomArea.appendChild(keysDisp);
+
+      const pair = document.createElement("div");
+      pair.className = "input-pair";
+
+      const spLabel = document.createElement("label");
+      spLabel.textContent = "双拼（可含数字/符号）";
+      const spInput = document.createElement("input");
+      spInput.type = "text";
+      spInput.placeholder = "例如 vs";
+      pair.appendChild(spLabel);
+      pair.appendChild(spInput);
+
+      const qpLabel = document.createElement("label");
+      qpLabel.textContent = "全拼";
+      const qpInput = document.createElement("input");
+      qpInput.type = "text";
+      qpInput.placeholder = "例如 zhong";
+      pair.appendChild(qpLabel);
+      pair.appendChild(qpInput);
+
+      bottomArea.appendChild(pair);
+
+      // force lowercase as user types
+      spInput.addEventListener("input", ()=>{
+        const pos = spInput.selectionStart;
+        spInput.value = spInput.value.toLowerCase();
+        spInput.setSelectionRange(pos,pos);
+      });
+      qpInput.addEventListener("input", ()=>{
+        const pos = qpInput.selectionStart;
+        qpInput.value = qpInput.value.toLowerCase();
+        qpInput.setSelectionRange(pos,pos);
+      });
+
+      const btnRow = document.createElement("div");
+      btnRow.className = "btn-row";
+      const cancelBtn = document.createElement("button");
+      cancelBtn.textContent = "取消";
+      cancelBtn.onclick = cancelCapture;
+      btnRow.appendChild(cancelBtn);
+      const confirmBtn = document.createElement("button");
+      confirmBtn.className = "primary";
+      confirmBtn.textContent = "确认保存";
+      confirmBtn.onclick = ()=> confirmSave(spInput.value, qpInput.value);
+      btnRow.appendChild(confirmBtn);
+      bottomArea.appendChild(btnRow);
+
+      qpInput.addEventListener("keydown", (e)=>{ if(e.key === "Enter") confirmSave(spInput.value, qpInput.value); });
+      setTimeout(()=> spInput.focus(), 0);
+      return;
+    }
+  }
+
+  // ================= list render =================
+  const listEl = document.getElementById("list");
+  function renderList(){
+    listEl.innerHTML = "";
+    if(mappings.length === 0){
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "暂无映射";
+      listEl.appendChild(empty);
+      return;
+    }
+    const sorted = getSortedList();
+    sorted.forEach(m=>{
+      const item = document.createElement("div");
+      item.className = "list-item" + (m.id===selectedId && mode==="view" ? " selected" : "");
+      item.dataset.id = m.id;
+
+      const big = document.createElement("div");
+      big.className = "pinyin-big";
+      big.textContent = m.quanpin;
+
+      const meta = document.createElement("div");
+      meta.className = "meta-small";
+      meta.textContent = (m.shuangpin || "—") + " · " + m.keys.join(",");
+
+      item.appendChild(big);
+      item.appendChild(meta);
+      item.addEventListener("click", ()=> selectMapping(m.id));
+      listEl.appendChild(item);
+    });
+  }
+
+  document.getElementById("newBtn").addEventListener("click", ()=>{
+    startCapture(null);
+    closePanel();
+  });
+
+  // ================= stats panel render =================
+  function renderStats(){
+    const body = document.getElementById("statsBody");
+    body.innerHTML = "";
+    const s = computeStats();
+
+    const rows = [
+      {title:"双指组合（跨手 1+1）", used:s.two, total:STATS_TOTAL.two},
+      {title:"三指组合（跨手 1+2 / 2+1）", used:s.three, total:STATS_TOTAL.three},
+      {title:"四指组合（跨手 1+3 / 3+1 / 2+2）", used:s.four, total:STATS_TOTAL.four}
+    ];
+
+    rows.forEach(r=>{
+      const row = document.createElement("div");
+      row.className = "stat-row";
+
+      const title = document.createElement("div");
+      title.className = "stat-title";
+      title.textContent = r.title;
+
+      const val = document.createElement("div");
+      val.className = "stat-value";
+      val.innerHTML = r.used + '<span class="of"> / ' + r.total + '</span>';
+
+      const track = document.createElement("div");
+      track.className = "stat-bar-track";
+      const fill = document.createElement("div");
+      fill.className = "stat-bar-fill";
+      const pct = r.total ? Math.min(100, (r.used / r.total) * 100) : 0;
+      fill.style.width = pct + "%";
+      track.appendChild(fill);
+
+      row.appendChild(title);
+      row.appendChild(val);
+      row.appendChild(track);
+      body.appendChild(row);
+    });
+  }
+
+  function render(){
+    refreshKeyboardVisual();
+    renderKbdActions();
+    renderBottomArea();
+    renderList();
+    renderStats();
+  }
+
+  // ================= modal helper =================
+  const modalRoot = document.getElementById("modalRoot");
+  function closeModal(){ modalRoot.innerHTML = ""; }
+  function openModal(buildFn){
+    modalRoot.innerHTML = "";
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay";
+    overlay.addEventListener("click", (e)=>{ if(e.target === overlay) closeModal(); });
+    const box = document.createElement("div");
+    box.className = "modal-box";
+    overlay.appendChild(box);
+    modalRoot.appendChild(overlay);
+    buildFn(box);
+  }
+
+  // ---- sort modal ----
+  document.getElementById("sortBtn").addEventListener("click", ()=>{
+    openModal((box)=>{
+      const title = document.createElement("div");
+      title.className = "modal-title";
+      title.textContent = "选择排序方式";
+      box.appendChild(title);
+
+      const optA = document.createElement("button");
+      optA.className = "modal-option";
+      optA.textContent = "按拼音首字母排序 (a → z)" + (sortMode==="alpha" ? "  ✓" : "");
+      optA.onclick = ()=>{ sortMode = "alpha"; closeModal(); renderList(); };
+      box.appendChild(optA);
+
+      const optB = document.createElement("button");
+      optB.className = "modal-option";
+      optB.textContent = "按最近新建排序（旧→新）" + (sortMode==="recent" ? "  ✓" : "");
+      optB.onclick = ()=>{ sortMode = "recent"; closeModal(); renderList(); };
+      box.appendChild(optB);
+
+      const closeBtn = document.createElement("button");
+      closeBtn.className = "modal-close";
+      closeBtn.textContent = "关闭";
+      closeBtn.onclick = closeModal;
+      box.appendChild(closeBtn);
+    });
+  });
+
+  // ---- locate modal (shengmu -> valid yunmu only) ----
+  document.getElementById("locateBtn").addEventListener("click", ()=>{
+    openModal((box)=>{
+      renderShengmuStep(box);
+    });
+  });
+
+  function renderShengmuStep(box){
+    box.innerHTML = "";
+    const title = document.createElement("div");
+    title.className = "modal-title";
+    title.textContent = "选择声母";
+    box.appendChild(title);
+
+    const grid = document.createElement("div");
+    grid.className = "grid-picker";
+    SHENGMU.forEach(sm=>{
+      const b = document.createElement("button");
+      b.textContent = sm;
+      b.onclick = ()=> renderYunmuStep(box, sm);
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+
+    const closeBtn = document.createElement("button");
+    closeBtn.className = "modal-close";
+    closeBtn.textContent = "关闭";
+    closeBtn.onclick = closeModal;
+    box.appendChild(closeBtn);
+  }
+
+  function renderYunmuStep(box, shengmu){
+    box.innerHTML = "";
+    const title = document.createElement("div");
+    title.className = "modal-title";
+    title.textContent = "声母「" + shengmu + "」— 选择韵母";
+    box.appendChild(title);
+
+    const validFinals = SYLLABLE_MAP[shengmu] || [];
+
+    const grid = document.createElement("div");
+    grid.className = "grid-picker";
+    validFinals.forEach(ym=>{
+      const b = document.createElement("button");
+      b.textContent = ym;
+      b.onclick = ()=> doLocate(shengmu + ym);
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+
+    const backBtn = document.createElement("button");
+    backBtn.className = "modal-option";
+    backBtn.textContent = "← 返回声母";
+    backBtn.onclick = ()=> renderShengmuStep(box);
+    box.appendChild(backBtn);
+
+    const closeBtn = document.createElement("button");
+    closeBtn.className = "modal-close";
+    closeBtn.textContent = "关闭";
+    closeBtn.onclick = closeModal;
+    box.appendChild(closeBtn);
+  }
+
+  function doLocate(target){
+    closeModal();
+    const m = mappings.find(x=> x.quanpin === target);
+    if(!m){
+      alert('未找到全拼为 "' + target + '" 的映射');
+      return;
+    }
+    openPanel(true);
+    setTimeout(()=>{
+      const el = listEl.querySelector('[data-id="'+m.id+'"]');
+      if(el){
+        el.scrollIntoView({block:"center", behavior:"smooth"});
+        el.classList.add("flash");
+        setTimeout(()=> el.classList.remove("flash"), 2300);
+      }
+    }, 320);
+  }
+
+  // ---- export / import ----
+  document.getElementById("exportBtn").addEventListener("click", ()=>{
+    const dataStr = JSON.stringify(mappings, null, 2);
+    const blob = new Blob([dataStr], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "chord-mappings-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("importBtn").addEventListener("click", ()=>{
+    document.getElementById("importFile").click();
+  });
+
+  document.getElementById("importFile").addEventListener("change", (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const parsed = JSON.parse(reader.result);
+        if(!Array.isArray(parsed)) throw new Error("格式不对");
+        const valid = parsed.every(x => x && Array.isArray(x.keys) && typeof x.quanpin === "string");
+        if(!valid) throw new Error("数据结构不匹配");
+
+        saveBackup(mappings);
+
+        mappings = parsed.map(x=>({
+          id: x.id || genId(),
+          keys: x.keys,
+          shuangpin: (x.shuangpin || "").toLowerCase(),
+          quanpin: x.quanpin.toLowerCase(),
+          createdAt: typeof x.createdAt === "number" ? x.createdAt : Date.now()
+        }));
+        saveMappings(mappings);
+        selectedId = mappings.length ? mappings[0].id : null;
+        mode = mappings.length ? "view" : "empty";
+        render();
+        alert("导入成功，共 " + mappings.length + " 条映射。原数据已自动备份，可在下半区域点击「恢复」撤销本次导入。");
+      }catch(err){
+        alert("导入失败：文件格式不正确。");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  function doRestore(){
+    const backup = loadBackup();
+    if(!backup){ alert("没有可恢复的备份数据"); return; }
+    if(!confirm("确定要恢复备份数据吗？当前数据将被覆盖丢弃。")) return;
+    mappings = backup;
+    saveMappings(mappings);
+    localStorage.removeItem(BACKUP_KEY);
+    selectedId = mappings.length ? mappings[0].id : null;
+    mode = mappings.length ? "view" : "empty";
+    render();
+  }
+
+  // ================= swipe panels (touch-driven, velocity-based) =================
+  const panel = document.getElementById("panel");       // right-swipe: list
+  const statsPanel = document.getElementById("statsPanel"); // down-swipe: stats
+  const stage = document.getElementById("stage");
+  const swipeHintRight = document.getElementById("swipeHintRight");
+  const swipeHintDown = document.getElementById("swipeHintDown");
+
+  let panelOpen = false;      // list panel state
+  let statsOpen = false;      // stats panel state
+  let widthPx = window.innerWidth;
+  let heightPx = window.innerHeight;
+
+  let touchActive = false;
+  let axisLocked = null; // "x" | "y" | null
+  let startX = 0, startY = 0, currentX = 0, currentY = 0;
+  let draggingX = false, draggingY = false;
+  let lastX = 0, lastY = 0, lastT = 0, velX = 0, velY = 0;
+
+  function setPanelX(px, animate, fast){
+    panel.style.transition = animate ? (fast ? "transform .16s cubic-bezier(.2,.8,.3,1)" : "transform .28s cubic-bezier(.22,.61,.36,1)") : "none";
+    panel.style.transform = "translateX(" + px + "px)";
+  }
+  function setPanelY(py, animate, fast){
+    statsPanel.style.transition = animate ? (fast ? "transform .16s cubic-bezier(.2,.8,.3,1)" : "transform .28s cubic-bezier(.22,.61,.36,1)") : "none";
+    statsPanel.style.transform = "translateY(" + py + "px)";
+  }
+
+  function openPanel(animate, fast){
+    panelOpen = true;
+    setPanelX(0, animate !== false, fast);
+    swipeHintRight.style.opacity = "0";
+  }
+  function closePanel(animate, fast){
+    panelOpen = false;
+    setPanelX(-widthPx, animate !== false, fast);
+    swipeHintRight.style.opacity = statsOpen ? "0" : "0.5";
+  }
+  function openStats(animate, fast){
+    statsOpen = true;
+    setPanelY(0, animate !== false, fast);
+    swipeHintDown.style.opacity = "0";
+    renderStats();
+  }
+  function closeStats(animate, fast){
+    statsOpen = false;
+    setPanelY(-heightPx, animate !== false, fast);
+    swipeHintDown.style.opacity = panelOpen ? "0" : "0.5";
+  }
+
+  closePanel(false);
+  closeStats(false);
+
+  window.addEventListener("resize", ()=>{
+    widthPx = window.innerWidth;
+    heightPx = window.innerHeight;
+    if(!draggingX) (panelOpen ? openPanel(false) : closePanel(false));
+    if(!draggingY) (statsOpen ? openStats(false) : closeStats(false));
+  });
+
+  const MIN_DRAG_TO_COUNT = 4;
+  const VEL_DEADZONE = 0.03;
+
+  stage.addEventListener("touchstart", (e)=>{
+    if(modalRoot.children.length) return;
+    if(e.touches.length !== 1) return;
+    const t = e.touches[0];
+    startX = t.clientX; startY = t.clientY;
+    currentX = startX; currentY = startY;
+    lastX = startX; lastY = startY; lastT = performance.now();
+    velX = 0; velY = 0;
+    touchActive = true;
+    axisLocked = null;
+    draggingX = false; draggingY = false;
+  }, {passive:true});
+
+  stage.addEventListener("touchmove", (e)=>{
+    if(!touchActive) return;
+    const t = e.touches[0];
+    currentX = t.clientX; currentY = t.clientY;
+    const dx = currentX - startX;
+    const dy = currentY - startY;
+
+    if(!axisLocked){
+      if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+
+      if(Math.abs(dx) >= Math.abs(dy)){
+        // horizontal gesture candidate -> list panel
+        // ignore horizontal swipes while stats panel is open (isolation rule)
+        if(statsOpen){ touchActive = false; return; }
+        if(!panelOpen && dx > 0) { axisLocked = "x"; draggingX = true; }
+        else if(panelOpen && dx < 0) { axisLocked = "x"; draggingX = true; }
+        else { touchActive = false; return; }
+      } else {
+        // vertical gesture candidate -> stats panel
+        // ignore vertical swipes while list panel is open (isolation rule)
+        if(panelOpen){ touchActive = false; return; }
+        if(!statsOpen && dy > 0) { axisLocked = "y"; draggingY = true; }
+        else if(statsOpen && dy < 0) { axisLocked = "y"; draggingY = true; }
+        else { touchActive = false; return; }
+      }
+    }
+
+    const now = performance.now();
+    const dt = now - lastT;
+
+    if(axisLocked === "x" && draggingX){
+      e.preventDefault();
+      if(dt > 0){ const v = (currentX - lastX) / dt; velX = velX*0.7 + v*0.3; }
+      lastX = currentX; lastT = now;
+      let base = panelOpen ? 0 : -widthPx;
+      let pos = Math.max(-widthPx, Math.min(0, base + dx));
+      setPanelX(pos, false);
+    } else if(axisLocked === "y" && draggingY){
+      e.preventDefault();
+      if(dt > 0){ const v = (currentY - lastY) / dt; velY = velY*0.7 + v*0.3; }
+      lastY = currentY; lastT = now;
+      let base = statsOpen ? 0 : -heightPx;
+      let pos = Math.max(-heightPx, Math.min(0, base + dy));
+      setPanelY(pos, false);
+    }
+  }, {passive:false});
+
+  stage.addEventListener("touchend", ()=>{
+    if(!touchActive){ touchActive = false; return; }
+
+    if(draggingX){
+      const dx = currentX - startX;
+      let goOpen;
+      if(Math.abs(velX) > VEL_DEADZONE) goOpen = velX > 0;
+      else if(Math.abs(dx) > MIN_DRAG_TO_COUNT) goOpen = dx > 0;
+      else goOpen = panelOpen;
+      if(goOpen) openPanel(true, true); else closePanel(true, true);
+    }
+
+    if(draggingY){
+      const dy = currentY - startY;
+      let goOpen;
+      if(Math.abs(velY) > VEL_DEADZONE) goOpen = velY > 0;
+      else if(Math.abs(dy) > MIN_DRAG_TO_COUNT) goOpen = dy > 0;
+      else goOpen = statsOpen;
+      if(goOpen) openStats(true, true); else closeStats(true, true);
+    }
+
+    touchActive = false;
+    axisLocked = null;
+    draggingX = false; draggingY = false;
+  });
+
+  // ================= init =================
+  render();
+
+})();
+</script>
+
+</body>
+</html>
